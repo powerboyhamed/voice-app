@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>استودیو صدا</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="voice.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-secondary-bg-color, #efeff4);
+    --card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
+    --text: var(--tg-theme-text-color, #141414);
+    --hint: var(--tg-theme-hint-color, #8a8a8e);
+    --accent: var(--tg-theme-button-color, #2481cc);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --head: var(--tg-theme-section-header-text-color, var(--accent));
+    --danger: var(--tg-theme-destructive-text-color, #e53935);
+    --chip: rgba(128, 128, 128, .13);
+    --line: rgba(128, 128, 128, .22);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; padding: 12px 12px 96px; }
+  button, input, textarea { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 4px 12px; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 700; }
+  header small { color: var(--hint); display: block; font-size: 12px; font-weight: 400; }
+
+  .seg { display: flex; background: var(--chip); border-radius: 11px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: 0; background: transparent; padding: 7px 10px; border-radius: 9px; cursor: pointer; white-space: nowrap; font-size: 14px; }
+  .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 600; }
+  .tabs { margin-bottom: 12px; }
+
+  .banner { background: rgba(255, 170, 0, .14); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; font-size: 13.5px; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+  .card h2 { font-size: 13px; color: var(--head); margin: 0 0 10px; font-weight: 600; letter-spacing: .2px; }
+  .hint { color: var(--hint); font-size: 12.5px; margin: 6px 0 0; }
+
+  textarea { width: 100%; min-height: 150px; resize: vertical; border: 1px solid var(--line); border-radius: 12px;
+    background: transparent; padding: 10px 12px; line-height: 1.9; outline: none; }
+  textarea:focus, input[type=text]:focus { border-color: var(--accent); }
+  .meter { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 12.5px; color: var(--hint); }
+  .meter .over { color: var(--danger); font-weight: 600; }
+  .linkbtn { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 2px 4px; font-size: 13px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { border: 0; background: var(--chip); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 14px; line-height: 1.4; }
+  .chip:active { transform: scale(.96); }
+  .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+  .chip small { opacity: .7; font-size: 12px; margin-inline-start: 4px; }
+  /* The tag bar under the text: one sliding row per kind, reachable while the keyboard is open. */
+  .quick { margin-top: 8px; }
+  .strip { display: flex; gap: 6px; overflow-x: auto; padding: 3px 0 5px; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .strip::-webkit-scrollbar { display: none; }
+  .strip .label { flex: 0 0 auto; align-self: center; font-size: 11.5px; color: var(--hint); padding-inline-end: 2px; }
+  .strip .chip { flex: 0 0 auto; white-space: nowrap; padding: 6px 11px; }
+  .strip .chip.sound { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+  .strip .chip.mine { background: rgba(36, 129, 204, .14); }
+  .strip .chip.flash { background: var(--accent); color: var(--accent-text); box-shadow: none; }
+  /* While typing, everything above the editor steps aside to leave room for the keyboard. */
+  body.typing header, body.typing .tabs, body.typing .banner { display: none; }
+  body.typing textarea { min-height: 110px; }
+  .group { margin-top: 12px; }
+  .group:first-of-type { margin-top: 0; }
+  .group-title { font-size: 12.5px; color: var(--hint); margin-bottom: 6px; }
+  details summary { cursor: pointer; color: var(--hint); font-size: 12.5px; list-style: none; margin-bottom: 6px; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: '◂ '; }
+  details[open] summary::before { content: '▾ '; }
+
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; padding-top: 0; }
+  .row label { flex: 1; cursor: pointer; }
+  .row label small { display: block; color: var(--hint); font-size: 12.5px; }
+  .row .seg { flex: 0 0 auto; }
+  .switch { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; border-radius: 999px; background: var(--line);
+    position: relative; cursor: pointer; flex: 0 0 auto; transition: background .15s; margin: 0; }
+  .switch::after { content: ''; position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: right .15s; }
+  .switch:checked { background: var(--accent); }
+  .switch:checked::after { right: 21px; }
+  .check { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 14px; cursor: pointer; }
+  .check input { margin-top: 5px; accent-color: var(--accent); }
+
+  input[type=text] { width: 100%; border: 1px solid var(--line); border-radius: 10px; background: transparent; padding: 8px 11px; outline: none; }
+  .field + .field { margin-top: 10px; }
+  .field span { display: block; font-size: 13px; color: var(--hint); margin-bottom: 4px; }
+
+  .actions { display: flex; gap: 8px; }
+  .btn { flex: 1; border: 0; border-radius: 12px; padding: 12px; cursor: pointer; font-weight: 600; background: var(--chip); }
+  .btn.primary { background: var(--accent); color: var(--accent-text); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .dock { position: fixed; inset: auto 0 0 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--bg);
+    border-top: 1px solid var(--line); }
+  .toast { position: fixed; inset: auto 16px 80px 16px; background: rgba(20,20,20,.9); color: #fff; border-radius: 12px; padding: 10px 14px;
+    font-size: 14px; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">استودیو صدا<small id="subtitle"></small></h1>
+  <div class="seg" role="group" aria-label="کار اصلی بات" id="mode"></div>
+</header>
+
+<div class="banner" id="lite" hidden>⚠️ سهمیهٔ امروز مدل اصلی صدا تموم شده؛ فعلاً ویس‌ها با مدل Lite ساخته می‌شن.</div>
+
+<div class="seg tabs" role="tablist">
+  <button role="tab" data-tab="write" aria-pressed="true">✍️ نوشتن متن</button>
+  <button role="tab" data-tab="settings" aria-pressed="false">⚙️ تنظیمات</button>
+</div>
+
+<main id="tab-write">
+  <section class="card" id="editor">
+    <h2>متن ویس</h2>
+    <textarea id="text" dir="auto" placeholder="بنویس، بعد تگ رو از نوار پایین بزن…"></textarea>
+    <div id="tags" class="quick"></div>
+    <div class="meter"><span id="count">—</span><button class="linkbtn" id="clear" type="button">پاک کردن</button></div>
+    <label class="check"><input type="checkbox" id="exact">
+      <span>دقیقاً همین متن<br><small class="hint" id="exact-hint"></small></span></label>
+    <label class="check" id="learn-row" hidden><input type="checkbox" id="learn">
+      <span>📚 به نمونه‌هام اضافه کن<br><small class="hint">تگ‌گذاری خودکار و «✨ مشابه» سبک تگ زدنت رو از نمونه‌ها یاد می‌گیرن.</small></span></label>
+  </section>
+  <section class="card">
+    <h2>تگ زدن</h2>
+    <p class="hint" style="margin:0">جمله رو بنویس و تگ حالت رو از نوار زیر متن بزن؛ <b>اول همون جمله</b> می‌شینه (اگه تگ حالت داشت، عوض می‌شه). مکث و خنده <b>جای مکان‌نما</b> می‌شینن. کیبورد بسته نمی‌شه، پس تایپ رو ادامه بده. هر چیزی داخل [ ] حالت گفتنه و خونده نمی‌شه.</p>
+  </section>
+  <section class="card">
+    <h2>✨ ویس تازه با سبک من</h2>
+    <input type="text" id="topic" maxlength="300" placeholder="موضوع، مثلاً: شب بخیر عاشقانه">
+    <p class="hint" id="samples-hint"></p>
+    <div class="actions" style="margin-top:10px"><button class="btn" id="compose" type="button" disabled>✨ بنویس و بخون</button></div>
+  </section>
+</main>
+
+<main id="tab-settings" hidden>
+  <section class="card">
+    <h2>🎤 گوینده</h2>
+    <div id="voices"></div>
+  </section>
+  <section class="card">
+    <h2>🗣 لهجه</h2>
+    <div class="chips" id="accents"></div>
+    <div class="field" style="margin-top:10px"><input type="text" id="accent-custom" placeholder="لهجهٔ دلخواه، مثلاً: تهرانی جنوب شهر، خودمونی"></div>
+  </section>
+  <section class="card">
+    <h2>اجرا</h2>
+    <div class="row"><label>⏱ سرعت</label><div class="seg" id="pace"></div></div>
+    <div class="row"><label>💗 احساس</label><div class="seg" id="emotion"></div></div>
+    <div class="row"><label>📏 طول جواب گفتگو</label><div class="seg" id="length"></div></div>
+  </section>
+  <section class="card" id="switches">
+    <h2>خودکارها</h2>
+  </section>
+  <section class="card">
+    <h2>🎬 فضای اجرا</h2>
+    <div class="chips" id="scenes"></div>
+    <p class="hint" id="scene-custom" hidden>الان یک فضای دلخواه تنظیم شده. با انتخاب یکی از این‌ها جایگزین می‌شه.</p>
+  </section>
+  <section class="card">
+    <h2>🧠 اسم‌ها</h2>
+    <label class="field"><span>اسم دوست صوتی</span><input type="text" id="friend" maxlength="60"></label>
+    <label class="field"><span>من رو چی صدا کنه</span><input type="text" id="name" maxlength="60" placeholder="خالی"></label>
+    <p class="hint">شخصیت، حافظه و متن‌های بلند از دستورهای بات تغییر می‌کنن: /style ، /memory ، /prompt</p>
+  </section>
+  <section class="card">
+    <div class="actions"><button class="btn" id="sample" type="button">🔊 ذخیره و امتحان صدا</button></div>
+  </section>
+</main>
+
+<div class="dock" id="dock" hidden><div class="actions"><button class="btn primary" id="go" type="button"></button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTelegram = !!(tg && tg.platform && tg.platform !== 'unknown');
+const $ = sel => document.querySelector(sel);
+const LIMIT = 4096; // Telegram.WebApp.sendData accepts at most 4096 bytes.
+const bytes = text => new TextEncoder().encode(text).length;
+const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+
+// Current settings arrive from the bot in the URL fragment, which is never sent to the page's host.
+function readState() {
+  const m = /[#&]s=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if (!m) return {};
+  try {
+    const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
+    const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    return data && typeof data === 'object' ? data : {};
+  } catch { return {}; }
+}
+const initial = {mode:'read', accent:'tehran', autotag:'on', casual:'off', review:'off', transcript:'off',
+  ...Voice.defaults, tags:[], ...readState()};
+initial.name = initial.name || '';
+const now = {...initial};
+const fields = ['mode','voice','accent','pace','emotion','length','autotag','casual','review','transcript','scene','friend','name'];
+let tab = 'write';
+
+function changes() {
+  const out = {};
+  for (const key of fields) {
+    if (now[key] === initial[key]) continue;
+    if (key === 'friend' && !now.friend.trim()) continue;
+    out[key] = key === 'name' && !now.name.trim() ? 'off' : String(now[key]);
+  }
+  return out;
+}
+
+function toast(text) {
+  const el = $('#toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+const tick = () => tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
+
+function submit(payload) {
+  const data = JSON.stringify(payload);
+  if (bytes(data) > LIMIT) return toast('متن برای یک بار ارسال زیادی بلنده. کوتاهش کن یا مستقیم در چت بفرست.');
+  if (!inTelegram || !tg.sendData) return toast('این صفحه رو از دکمهٔ «📱 استودیو» پایین چت بات باز کن.');
+  if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+  tg.sendData(data); // Telegram closes the app and delivers the data to the bot.
+}
+
+// —— segmented controls and chips ——
+function segmented(el, key, options) {
+  el.innerHTML = '';
+  for (const [value, label] of options) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.setAttribute('aria-pressed', String(now[key] === value));
+    b.onclick = () => { now[key] = value; tick(); render(); };
+    el.append(b);
+  }
+}
+function chip(label, pressed, onclick, note) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'chip';
+  b.textContent = label;
+  if (note) { const s = document.createElement('small'); s.textContent = note; b.append(s); }
+  if (pressed !== null) b.setAttribute('aria-pressed', String(pressed));
+  b.onclick = onclick;
+  return b;
+}
+
+// —— write tab ——
+const area = $('#text');
+let caret = [0, 0];
+const keepCaret = () => { caret = [area.selectionStart, area.selectionEnd]; };
+['input','click','keyup','select','blur'].forEach(e => area.addEventListener(e, keepCaret));
+try { area.value = localStorage.getItem('voice-draft') || ''; } catch {}
+caret = [area.value.length, area.value.length];
+
+// Mood tags last until the next one, so they belong at the start of a sentence. Sounds and pauses
+// are momentary and belong exactly where the caret is.
+const momentary = new Set([...Voice.tagGroups[1][3].map(r => r[0]), ...Voice.tagGroups[2][3].filter(r => r[2] !== 'm').map(r => r[0])]);
+const ends = /[.!?؟…]/;
+function sentenceStart(text, at) {
+  let i = at;
+  while (i > 0 && /\s/.test(text[i - 1])) i--;
+  while (i > 0 && ends.test(text[i - 1])) i--;       // the caret is right after a finished sentence
+  while (i > 0 && !ends.test(text[i - 1]) && text[i - 1] !== '\n') i--;
+  while (i < at && /\s/.test(text[i])) i++;
+  return i;
+}
+function insertTag(name) {
+  const value = area.value;
+  if (document.activeElement === area) keepCaret();
+  let [a, b] = caret;
+  const tag = '[' + name + '] ';
+  let at, remove = 0;
+  if (momentary.has(name)) at = b;
+  else {
+    at = a !== b ? a : sentenceStart(value, a);
+    // Skip leading sounds, then replace a mood tag already opening this sentence.
+    let lead;
+    while ((lead = /^\[([^\[\]\n]*)\]\s*/.exec(value.slice(at))) && momentary.has(lead[1].trim())) at += lead[0].length;
+    if (lead && !momentary.has(lead[1].trim())) remove = lead[0].length;
+  }
+  const before = value.slice(0, at);
+  const text = (before && !/\s$/.test(before) ? ' ' : '') + tag;
+  area.value = before + text + value.slice(at + remove);
+  const shift = text.length - remove;
+  const move = p => p >= at + remove ? p + shift : p > at ? at + text.length : p;
+  caret = [move(a), move(b)];
+  if (momentary.has(name)) caret = [at + text.length, at + text.length];
+  area.setSelectionRange(caret[0], caret[1]);
+  tick();
+  onText();
+}
+function buildTags() {
+  const box = $('#tags');
+  const moods = [...Voice.tagGroups[0][3], ...Voice.tagGroups[2][3]].map(r => r[0]).filter(n => !momentary.has(n));
+  const rows = [
+    ['حالت', [...initial.tags.map(n => [n, 'mine']), ...moods.map(n => [n, ''])]],
+    ['مکث و صدا', [...momentary].map(n => [n, 'sound'])]
+  ];
+  for (const [title, names] of rows) {
+    const strip = document.createElement('div');
+    strip.className = 'strip';
+    const label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = title;
+    strip.append(label);
+    for (const [name, kind] of names) {
+      const b = chip(name, null, () => {
+        insertTag(name);
+        b.classList.add('flash');
+        setTimeout(() => b.classList.remove('flash'), 220);
+      });
+      if (kind) b.classList.add(kind);
+      // Keep the focus, and with it the phone keyboard, in the text while a tag is tapped.
+      b.addEventListener('mousedown', e => e.preventDefault());
+      b.tabIndex = -1;
+      strip.append(b);
+    }
+    box.append(strip);
+  }
+}
+area.addEventListener('focus', () => {
+  document.body.classList.add('typing');
+  setTimeout(() => $('#editor').scrollIntoView({block:'start', behavior:'smooth'}), 250);
+});
+area.addEventListener('blur', () => document.body.classList.remove('typing'));
+function spokenLength(text) { return text.replace(/\[[^\[\]\n]*\]/g, ' ').replace(/\s+/g, ' ').trim().length; }
+const hasTags = text => /\[[^\[\]\n]+\]/.test(text);
+function withValues(payload) {
+  const values = changes();
+  return Object.keys(values).length ? {...payload, values} : payload;
+}
+function sayPayload() {
+  const text = area.value.trim();
+  return withValues({t:'say', text, exact:$('#exact').checked, learn:hasTags(text) && $('#learn').checked});
+}
+function onText() {
+  try { localStorage.setItem('voice-draft', area.value); } catch {}
+  $('#learn-row').hidden = !hasTags(area.value);
+  const used = bytes(JSON.stringify(sayPayload()));
+  const spoken = spokenLength(area.value);
+  const count = $('#count');
+  count.textContent = spoken ? fa(spoken) + ' نویسهٔ گفتنی · ' + fa(Math.round(used / LIMIT * 100)) + '٪ ظرفیت' : 'هنوز چیزی ننوشتی';
+  count.className = used > LIMIT ? 'over' : '';
+  updateButton();
+}
+area.addEventListener('input', onText);
+$('#learn').checked = initial.learn !== 'off';
+const topic = $('#topic');
+topic.addEventListener('input', () => { $('#compose').disabled = !topic.value.trim(); });
+$('#compose').onclick = () => topic.value.trim() && submit(withValues({t:'more', topic:topic.value.trim()}));
+$('#samples-hint').textContent = initial.samples
+  ? 'یک متن تازه دربارهٔ این موضوع می‌نویسه و می‌خونه؛ سبک تگ زدن رو از ' + fa(initial.samples) + ' نمونهٔ تو یاد می‌گیره.'
+  : 'هنوز نمونه‌ای نداری. چندتا متن تگ‌دار بفرست (با تیک «به نمونه‌هام اضافه کن») تا سبکت رو یاد بگیره.';
+$('#clear').onclick = () => { area.value = ''; caret = [0, 0]; onText(); };
+$('#exact').onchange = onText;
+
+// —— settings tab ——
+const choices = {
+  pace:[['slow','آهسته'],['normal','معمولی'],['fast','تند']],
+  emotion:[['low','ملایم'],['natural','طبیعی'],['high','پراحساس']],
+  length:[['short','کوتاه'],['normal','معمولی'],['long','مفصل'],['free','آزاد']],
+  mode:[['read','🎙 خواندن'],['chat','💬 گفتگو']]
+};
+const switches = [
+  ['autotag','🏷 تگ‌گذاری خودکار','به متن‌های بی‌تگ خودش تگ می‌زنه.'],
+  ['casual','✍️ محاوره‌ای تهرانی','متن کتابی رو پیش از خواندن شکسته می‌کنه («می‌خواهم» ← «می‌خوام»).'],
+  ['review','👀 پیش‌نمایش','اول متن تگ‌دار رو می‌بینی، بعد ویس ساخته می‌شه.'],
+  ['transcript','📝 متن کنار ویس','متن هر ویس هم فرستاده می‌شه.']
+];
+function buildSwitches() {
+  const box = $('#switches');
+  for (const [key, title, hint] of switches) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const label = document.createElement('label');
+    label.htmlFor = 'sw-' + key;
+    label.textContent = title;
+    const small = document.createElement('small');
+    small.textContent = hint;
+    label.append(small);
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.className = 'switch';
+    input.id = 'sw-' + key;
+    input.onchange = () => { now[key] = input.checked ? 'on' : 'off'; tick(); render(); };
+    row.append(label, input);
+    box.append(row);
+  }
+}
+const accentKeys = Object.keys(Voice.accents);
+$('#accent-custom').addEventListener('input', e => {
+  const v = e.target.value.trim();
+  now.accent = v || (accentKeys.includes(initial.accent) ? initial.accent : 'tehran');
+  render(false);
+});
+$('#friend').addEventListener('input', e => { now.friend = e.target.value; render(false); });
+$('#name').addEventListener('input', e => { now.name = e.target.value; render(false); });
+$('#sample').onclick = () => submit({t:'set', values:changes(), sample:true});
+
+function render(rebuildInputs = true) {
+  $('#subtitle').textContent = (now.friend || 'دوست صوتی') + ' · ' + now.voice;
+  segmented($('#mode'), 'mode', choices.mode);
+  for (const key of ['pace','emotion','length']) segmented($('#' + key), key, choices[key]);
+
+  const voices = $('#voices');
+  voices.innerHTML = '';
+  for (const [group, list] of Voice.speakers) {
+    const wrap = document.createElement('div');
+    wrap.className = 'group';
+    const head = document.createElement('div');
+    head.className = 'group-title';
+    head.textContent = group;
+    const box = document.createElement('div');
+    box.className = 'chips';
+    for (const [name, desc] of list) box.append(chip(name, now.voice === name, () => { now.voice = name; tick(); render(); }, desc));
+    wrap.append(head, box);
+    voices.append(wrap);
+  }
+
+  const accents = $('#accents');
+  accents.innerHTML = '';
+  for (const key of accentKeys) {
+    accents.append(chip(Voice.accents[key][0], now.accent === key, () => { now.accent = key; $('#accent-custom').value = ''; tick(); render(); }));
+  }
+
+  const scenes = $('#scenes');
+  scenes.innerHTML = '';
+  for (const [title, text] of Voice.scenes) scenes.append(chip(title, (now.scene || '').trim() === text, () => { now.scene = text; tick(); render(); }));
+  $('#scene-custom').hidden = !now.scene || Voice.scenes.some(([, text]) => text === now.scene.trim());
+
+  for (const [key] of switches) $('#sw-' + key).checked = now[key] === 'on';
+  $('#exact-hint').textContent = now.autotag === 'on' || now.casual === 'on'
+    ? 'بدون تگ خودکار' + (now.casual === 'on' ? ' و بدون محاوره‌ای‌نویسی' : '') + '؛ همونی که نوشتی خونده می‌شه.'
+    : 'تگ خودکار و محاوره‌ای خاموشن؛ متن به همین شکل خونده می‌شه.';
+  if (rebuildInputs) {
+    $('#accent-custom').value = accentKeys.includes(now.accent) ? '' : now.accent;
+    $('#friend').value = now.friend || '';
+    $('#name').value = now.name || '';
+  }
+  onText();
+}
+
+// —— main action: Telegram's MainButton, or a docked button outside Telegram ——
+function action() {
+  if (tab === 'write') {
+    const ok = spokenLength(area.value) > 0;
+    return {text:'🔊 ساخت ویس', ok, run:() => submit(sayPayload())};
+  }
+  const n = Object.keys(changes()).length;
+  return {text:n ? '💾 ذخیرهٔ ' + fa(n) + ' تغییر' : 'تغییری نداری', ok:n > 0, run:() => submit({t:'set', values:changes()})};
+}
+function updateButton() {
+  const a = action();
+  if (inTelegram && tg.MainButton) {
+    tg.MainButton.setText(a.text);
+    if (a.ok) { tg.MainButton.enable(); tg.MainButton.show(); } else tg.MainButton.hide();
+    return;
+  }
+  $('#dock').hidden = false;
+  const go = $('#go');
+  go.textContent = a.text;
+  go.disabled = !a.ok;
+}
+const runAction = () => { const a = action(); if (a.ok) a.run(); };
+$('#go').onclick = runAction;
+if (inTelegram && tg.MainButton) tg.MainButton.onClick(runAction);
+
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  $('#tab-write').hidden = tab !== 'write';
+  $('#tab-settings').hidden = tab !== 'settings';
+  tick();
+  updateButton();
+});
+
+$('#lite').hidden = !initial.lite;
+buildTags();
+buildSwitches();
+render();
+if (tg) {
+  tg.ready();
+  tg.expand();
+  // Sliding the tag bar or the text must not swipe the app closed (newer Telegram versions).
+  if (tg.disableVerticalSwipes) try { tg.disableVerticalSwipes(); } catch {}
+}
+if (!inTelegram) toast('پیش‌نمایش خارج از تلگرام؛ برای ارسال، از دکمهٔ «📱 استودیو» در بات بازش کن.');
+</script>
+</body>
+</html>
