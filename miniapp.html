@@ -70,6 +70,8 @@
   /* The tag bar under the text: one sliding row per kind, reachable while the keyboard is open. */
   .quick { margin-top: 8px; }
   .strip { min-width: 0; max-width: 100%; display: flex; gap: 6px; overflow-x: auto; padding: 3px 0 5px; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .strip.many { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); justify-content: start; }
+  .strip.many .chip { justify-content: center; }
   .strip::-webkit-scrollbar { display: none; }
   .strip .label { flex: 0 0 auto; align-self: center; font-size: 11.5px; color: var(--hint); padding-inline-end: 2px; }
   .strip .chip { flex: 0 0 auto; white-space: nowrap; padding: 6px 11px; }
@@ -306,7 +308,7 @@ function buildTags() {
   ];
   for (const [title, names] of rows) {
     const strip = document.createElement('div');
-    strip.className = 'strip';
+    strip.className = names.length > 15 ? 'strip many' : 'strip';
     const label = document.createElement('span');
     label.className = 'label';
     label.textContent = title;
