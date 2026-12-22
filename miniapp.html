@@ -28,12 +28,14 @@
     --radius: 14px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  html { overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+  html, body { max-width: 100%; margin: 0; background: var(--bg); color: var(--text); }
   body { font: 15px/1.75 'Vazirmatn', Tahoma, system-ui, sans-serif; padding: 12px 12px 96px; text-align: right;
     -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
   button, input, textarea { font: inherit; color: inherit; }
   /* Persian text runs right to left everywhere, even when a line starts with an English cue. */
-  textarea, input[type=text] { direction: rtl; text-align: right; }
+  /* Below 16px, iPhones zoom the page when a field is tapped. */
+  textarea, input[type=text] { direction: rtl; text-align: right; font-size: 16px; }
   textarea::placeholder, input::placeholder { color: var(--hint); opacity: .8; }
   p.hint, .row label small, .check small { text-align: justify; text-align-last: right; }
   [hidden] { display: none !important; }
@@ -44,7 +46,7 @@
 
   .seg { display: flex; background: var(--chip); border-radius: 11px; padding: 3px; gap: 3px; }
   .seg button { flex: 1; border: 0; background: transparent; padding: 7px 10px; border-radius: 9px; cursor: pointer; white-space: nowrap; font-size: 14px; }
-  .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
   .tabs { margin-bottom: 12px; }
 
   .banner { background: rgba(255, 170, 0, .14); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; font-size: 13.5px; }
@@ -52,7 +54,7 @@
   .card h2 { font-size: 13px; color: var(--head); margin: 0 0 10px; font-weight: 600; letter-spacing: .2px; }
   .hint { color: var(--hint); font-size: 12.5px; margin: 6px 0 0; }
 
-  textarea { width: 100%; min-height: 150px; resize: vertical; border: 1px solid var(--line); border-radius: 12px;
+  textarea { width: 100%; height: 170px; resize: none; border: 1px solid var(--line); border-radius: 12px;
     background: transparent; padding: 10px 12px; line-height: 1.9; outline: none; }
   textarea:focus, input[type=text]:focus { border-color: var(--accent); }
   .meter { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 12.5px; color: var(--hint); }
@@ -67,16 +69,13 @@
   .chip small { opacity: .7; font-size: 12px; }
   /* The tag bar under the text: one sliding row per kind, reachable while the keyboard is open. */
   .quick { margin-top: 8px; }
-  .strip { display: flex; gap: 6px; overflow-x: auto; padding: 3px 0 5px; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .strip { min-width: 0; max-width: 100%; display: flex; gap: 6px; overflow-x: auto; padding: 3px 0 5px; scrollbar-width: none; overscroll-behavior-x: contain; }
   .strip::-webkit-scrollbar { display: none; }
   .strip .label { flex: 0 0 auto; align-self: center; font-size: 11.5px; color: var(--hint); padding-inline-end: 2px; }
   .strip .chip { flex: 0 0 auto; white-space: nowrap; padding: 6px 11px; }
   .strip .chip.sound { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
   .strip .chip.mine { background: rgba(36, 129, 204, .14); }
   .strip .chip.flash { background: var(--accent); color: var(--accent-text); box-shadow: none; }
-  /* While typing, everything above the editor steps aside to leave room for the keyboard. */
-  body.typing header, body.typing .tabs, body.typing .banner { display: none; }
-  body.typing textarea { min-height: 110px; }
   .group { margin-top: 12px; }
   .group:first-of-type { margin-top: 0; }
   .group-title { font-size: 12.5px; color: var(--hint); margin-bottom: 6px; }
@@ -130,17 +129,17 @@
 <main id="tab-write">
   <section class="card" id="editor">
     <h2>متن ویس</h2>
-    <textarea id="text" dir="rtl" placeholder="بنویس، بعد تگ رو از نوار پایین بزن…"></textarea>
+    <textarea id="text" dir="rtl" placeholder="تگ بزن و بنویس…"></textarea>
     <div id="tags" class="quick"></div>
     <div class="meter"><span id="count">—</span><button class="linkbtn" id="clear" type="button">پاک کردن</button></div>
     <label class="check"><input type="checkbox" id="exact">
       <span>دقیقاً همین متن<br><small class="hint" id="exact-hint"></small></span></label>
-    <label class="check" id="learn-row" hidden><input type="checkbox" id="learn">
+    <label class="check" id="learn-row"><input type="checkbox" id="learn">
       <span>📚 به نمونه‌هام اضافه کن<br><small class="hint">تگ‌گذاری خودکار و «✨ مشابه» سبک تگ زدنت رو از نمونه‌ها یاد می‌گیرن.</small></span></label>
   </section>
   <section class="card">
     <h2>تگ زدن</h2>
-    <p class="hint" style="margin:0">جمله رو بنویس و تگ حالت رو از نوار زیر متن بزن؛ <b>اول همون جمله</b> می‌شینه (اگه تگ حالت داشت، عوض می‌شه). مکث و خنده <b>جای مکان‌نما</b> می‌شینن. کیبورد بسته نمی‌شه، پس تایپ رو ادامه بده. هر چیزی داخل [ ] حالت گفتنه و خونده نمی‌شه.</p>
+    <p class="hint" style="margin:0">تگ رو بزن، همون‌جا که داری می‌نویسی اضافه می‌شه؛ بعد ادامهٔ جمله رو بنویس. هر تگ حالت تا تگ حالت بعدی ادامه داره. اگه بخشی از متن رو انتخاب کنی، تگ قبل از همون بخش می‌شینه.</p>
   </section>
   <section class="card">
     <h2>✨ ویس تازه با سبک من</h2>
@@ -243,12 +242,21 @@ function submit(payload) {
 }
 
 // —— segmented controls and chips ——
+function press(el, value) {
+  for (const b of el.querySelectorAll('[data-value]')) b.setAttribute('aria-pressed', String(b.dataset.value === value));
+}
+function choice(label, key, value, note) {
+  const b = chip(label, now[key] === value, () => { now[key] = value; tick(); render(); }, note);
+  b.dataset.value = value;
+  return b;
+}
 function segmented(el, key, options) {
-  el.innerHTML = '';
+  if (el.children.length) return press(el, now[key]);
   for (const [value, label] of options) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
+    b.dataset.value = value;
     b.setAttribute('aria-pressed', String(now[key] === value));
     b.onclick = () => { now[key] = value; tick(); render(); };
     el.append(b);
@@ -273,40 +281,19 @@ const keepCaret = () => { caret = [area.selectionStart, area.selectionEnd]; };
 try { area.value = localStorage.getItem('voice-draft') || ''; } catch {}
 caret = [area.value.length, area.value.length];
 
-// Mood tags last until the next one, so they belong at the start of a sentence. Sounds and pauses
-// are momentary and belong exactly where the caret is.
+// Sounds and pauses are momentary; every other tag lasts until the next one.
 const momentary = new Set([...Voice.tagGroups[1][3].map(r => r[0]), ...Voice.tagGroups[2][3].filter(r => r[2] !== 'm').map(r => r[0])]);
-const ends = /[.!?؟…]/;
-function sentenceStart(text, at) {
-  let i = at;
-  while (i > 0 && /\s/.test(text[i - 1])) i--;
-  while (i > 0 && ends.test(text[i - 1])) i--;       // the caret is right after a finished sentence
-  while (i > 0 && !ends.test(text[i - 1]) && text[i - 1] !== '\n') i--;
-  while (i < at && /\s/.test(text[i])) i++;
-  return i;
-}
 function insertTag(name) {
-  const value = area.value;
   if (document.activeElement === area) keepCaret();
-  let [a, b] = caret;
-  const tag = '[' + name + '] ';
-  let at, remove = 0;
-  if (momentary.has(name)) at = b;
-  else {
-    at = a !== b ? a : sentenceStart(value, a);
-    // Skip leading sounds, then replace a mood tag already opening this sentence.
-    let lead;
-    while ((lead = /^\[([^\[\]\n]*)\]\s*/.exec(value.slice(at))) && momentary.has(lead[1].trim())) at += lead[0].length;
-    if (lead && !momentary.has(lead[1].trim())) remove = lead[0].length;
-  }
-  const before = value.slice(0, at);
-  const text = (before && !/\s$/.test(before) ? ' ' : '') + tag;
-  area.value = before + text + value.slice(at + remove);
-  const shift = text.length - remove;
-  const move = p => p >= at + remove ? p + shift : p > at ? at + text.length : p;
-  caret = [move(a), move(b)];
-  if (momentary.has(name)) caret = [at + text.length, at + text.length];
+  const [a, b] = caret;
+  const before = area.value.slice(0, a);
+  const text = (before && !/\s$/.test(before) ? ' ' : '') + '[' + name + '] ';
+  const top = area.scrollTop;
+  // With a selection the tag goes before it; otherwise at the caret, and typing continues after it.
+  area.setRangeText(text, a, a, 'end');
+  caret = [b + text.length, b + text.length];
   area.setSelectionRange(caret[0], caret[1]);
+  area.scrollTop = caret[0] === area.value.length ? area.scrollHeight : top;
   tick();
   onText();
 }
@@ -339,11 +326,6 @@ function buildTags() {
     box.append(strip);
   }
 }
-area.addEventListener('focus', () => {
-  document.body.classList.add('typing');
-  setTimeout(() => $('#editor').scrollIntoView({block:'start', behavior:'smooth'}), 250);
-});
-area.addEventListener('blur', () => document.body.classList.remove('typing'));
 function spokenLength(text) { return text.replace(/\[[^\[\]\n]*\]/g, ' ').replace(/\s+/g, ' ').trim().length; }
 const hasTags = text => /\[[^\[\]\n]+\]/.test(text);
 function withValues(payload) {
@@ -356,7 +338,6 @@ function sayPayload() {
 }
 function onText() {
   try { localStorage.setItem('voice-draft', area.value); } catch {}
-  $('#learn-row').hidden = !hasTags(area.value);
   const used = bytes(JSON.stringify(sayPayload()));
   const spoken = spokenLength(area.value);
   const count = $('#count');
@@ -418,13 +399,7 @@ $('#friend').addEventListener('input', e => { now.friend = e.target.value; rende
 $('#name').addEventListener('input', e => { now.name = e.target.value; render(false); });
 $('#sample').onclick = () => submit({t:'set', values:changes(), sample:true});
 
-function render(rebuildInputs = true) {
-  $('#subtitle').textContent = (now.friend || 'دوست صوتی') + ' · ' + now.voice;
-  segmented($('#mode'), 'mode', choices.mode);
-  for (const key of ['pace','emotion','length']) segmented($('#' + key), key, choices[key]);
-
-  const voices = $('#voices');
-  voices.innerHTML = '';
+function buildLists() {
   for (const [group, list] of Voice.speakers) {
     const wrap = document.createElement('div');
     wrap.className = 'group';
@@ -433,20 +408,21 @@ function render(rebuildInputs = true) {
     head.textContent = group;
     const box = document.createElement('div');
     box.className = 'chips';
-    for (const [name, desc] of list) box.append(chip(name, now.voice === name, () => { now.voice = name; tick(); render(); }, desc));
+    for (const [name, desc] of list) box.append(choice(name, 'voice', name, desc));
     wrap.append(head, box);
-    voices.append(wrap);
+    $('#voices').append(wrap);
   }
+  for (const key of accentKeys) $('#accents').append(choice(Voice.accents[key][0], 'accent', key));
+  for (const [title, text] of Voice.scenes) $('#scenes').append(choice(title, 'scene', text));
+}
+function render(rebuildInputs = true) {
+  $('#subtitle').textContent = (now.friend || 'دوست صوتی') + ' · ' + now.voice;
+  segmented($('#mode'), 'mode', choices.mode);
+  for (const key of ['pace','emotion','length']) segmented($('#' + key), key, choices[key]);
 
-  const accents = $('#accents');
-  accents.innerHTML = '';
-  for (const key of accentKeys) {
-    accents.append(chip(Voice.accents[key][0], now.accent === key, () => { now.accent = key; $('#accent-custom').value = ''; tick(); render(); }));
-  }
-
-  const scenes = $('#scenes');
-  scenes.innerHTML = '';
-  for (const [title, text] of Voice.scenes) scenes.append(chip(title, (now.scene || '').trim() === text, () => { now.scene = text; tick(); render(); }));
+  press($('#voices'), now.voice);
+  press($('#accents'), now.accent);
+  press($('#scenes'), (now.scene || '').trim());
   $('#scene-custom').hidden = !now.scene || Voice.scenes.some(([, text]) => text === now.scene.trim());
 
   for (const [key] of switches) $('#sw-' + key).checked = now[key] === 'on';
@@ -474,7 +450,9 @@ function updateButton() {
   const a = action();
   if (inTelegram && tg.MainButton) {
     tg.MainButton.setText(a.text);
-    if (a.ok) { tg.MainButton.enable(); tg.MainButton.show(); } else tg.MainButton.hide();
+    // Always visible: showing and hiding it resizes the whole page.
+    if (a.ok) tg.MainButton.enable(); else tg.MainButton.disable();
+    tg.MainButton.show();
     return;
   }
   $('#dock').hidden = false;
@@ -491,6 +469,7 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   $('#tab-write').hidden = tab !== 'write';
   $('#tab-settings').hidden = tab !== 'settings';
+  scrollTo(0, 0);
   tick();
   updateButton();
 });
@@ -498,6 +477,7 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
 $('#lite').hidden = !initial.lite;
 buildTags();
 buildSwitches();
+buildLists();
 render();
 if (tg) {
   tg.ready();
